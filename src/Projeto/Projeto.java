@@ -1,12 +1,9 @@
 package Projeto;
-import java.io.Serializable;
 import java.time.LocalDate;
 
 //Atributos:
 
-public class Projeto implements Serializable {
-    private static final long serialVersionUID = 1L;
-    private static int contadorId = 0;
+public class Projeto {
     private int id;
     private String nome;
     private TipoProjeto tipo;
@@ -27,7 +24,6 @@ public class Projeto implements Serializable {
  // Atribuições dos atributos:
 
     public Projeto(String nome, TipoProjeto tipo, String endereco, Planta planta, boolean temPiscina, double orcamentoTotal, int numeroParcelas) {
-        this.id = ++contadorId;
         this.nome = nome;
         this.tipo = tipo;
         this.endereco = endereco;
@@ -41,7 +37,7 @@ public class Projeto implements Serializable {
         this.temReclamacao = false;
         this.descricaoReclamacao = null;
         this.dataInicio = LocalDate.now().toString();
-        this.dataPrevisao = numeroParcelas + "meses";
+        this.dataPrevisao = numeroParcelas + " meses";
     }
 
 // Getter e Setter -> Encapsulamento:
@@ -155,10 +151,7 @@ public class Projeto implements Serializable {
         }
     }
 
-    public boolean isTemReclamacaoAnterior(){
-        return this.temReclamacao;
-    }
-    public void setTemReclamacaoAnterior(boolean temReclamacao){
+    public void setTemReclamacao(boolean temReclamacao){
         if (this.status != StatusProjeto.CONCLUIDO){
             System.out.println("Só é possível registrar reclamação após a obra ter sido concluída.");
         } else {
@@ -166,21 +159,28 @@ public class Projeto implements Serializable {
         }
     }
 
+    public void setStatus(StatusProjeto status) {
+        this.status = status;
+    }
 
-    public void setStatus( String status ) {
-        switch (status) {
-            case "1" -> this.status = StatusProjeto.EM_ANDAMENTO_INICIAL;
+    /** Reconstrói o estado salvo no banco, sem passar pelas travas de contrato dos setters. */
+    void restaurar(int id, boolean acordoAssinado, String dataInicio, String dataPrevisao, double valorEntrada,
+                   StatusProjeto status, StatusProjeto statusAnterior,
+                   boolean temReclamacao, String descricaoReclamacao) {
+        this.id = id;
+        this.acordoAssinado = acordoAssinado;
+        this.dataInicio = dataInicio;
+        this.dataPrevisao = dataPrevisao;
+        this.valorEntrada = valorEntrada;
+        this.status = status;
+        this.statusAnterior = statusAnterior;
+        this.temReclamacao = temReclamacao;
+        this.descricaoReclamacao = descricaoReclamacao;
+    }
 
-            case "2" -> this.status = StatusProjeto.EM_ANDAMENTO;
-
-            case "3" -> this.status = StatusProjeto.EM_CONCLUSAO;
-
-            case "4" -> this.status = StatusProjeto.CONCLUIDO;
-
-            case "5" -> this.status = StatusProjeto.PAUSADO;
-
-            default -> throw new IllegalStateException("Entrada inválida: " + status);
-        }
+    /** Usado pelo repositório: o ID é gerado pelo banco. */
+    void definirId(int id) {
+        this.id = id;
     }
 
  // Métodos de cálculo:
@@ -204,16 +204,11 @@ public class Projeto implements Serializable {
 
 //Limite de parcelas:
 
-        if (orcamentoTotal <= 200000)
-            if (numeroParcelas > 120) {
-                numeroParcelas = 120;
-                System.out.println("Número de parcelas informado é superior ao limite. Parcelas ajustado para 120 parcelas");
-            } else {
-             if (numeroParcelas > 240) {
-                 numeroParcelas = 240;
-                 System.out.println("Número de parcelas informado é superior ao limite. Parcelas ajustado para 240 parcelas");
-             }
-            }
+        int limite = orcamentoTotal <= 200000 ? 120 : 240;
+        if (numeroParcelas > limite) {
+            numeroParcelas = limite;
+            System.out.println("Número de parcelas ajustado para o limite de " + limite + ".");
+        }
 
 //Calculando o Juros Compostos:
         double Jc = valorFinanciado * Math.pow(1.01 , numeroParcelas);
@@ -241,7 +236,7 @@ public class Projeto implements Serializable {
             }
         }
 
-        setDataPrevisao(novoPrazo + "meses");
+        setDataPrevisao(novoPrazo + " meses");
         this.status =  StatusProjeto.EM_CONCLUSAO;
     }
 }

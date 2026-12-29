@@ -1,154 +1,186 @@
 package Projeto;
 
+import Util.Telas;
+
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 
 public class ProjetoPanel extends JPanel {
-    private JTextField txtNome, txtEndereco, txtOrcamento, txtParcelas, txtMetragem, txtComodos, txtPavimentos, txtArquivoPlanta;
-    private JTextField txtEsp1, txtEsp2;
-    private JCheckBox chkPiscina, chkB1, chkB2, chkB3, chkB4;
-    private JLabel lblEsp1, lblEsp2;
-    private JComboBox<String> cbTipo;
-    private JPanel painelEspecifico;
-    private JTable tabela;
-    private DefaultTableModel modelo;
-    private ProjetoRepository repo = ProjetoRepository.getInstancia();
+    private final JComboBox<String> cbTipo = new JComboBox<>(new String[]{"Casa", "Prédio", "Reforma"});
+    private final JTextField txtNome = new JTextField();
+    private final JTextField txtEndereco = new JTextField();
+    private final JTextField txtOrcamento = new JTextField();
+    private final JTextField txtParcelas = new JTextField();
+    private final JTextField txtMetragem = new JTextField();
+    private final JTextField txtComodos = new JTextField();
+    private final JTextField txtPavimentos = new JTextField();
+    private final JTextField txtArquivoPlanta = new JTextField();
+    private final JCheckBox chkPiscina = new JCheckBox("Terá Piscina?");
+
+    // Campos que mudam conforme o tipo de obra
+    private final JPanel painelEspecifico = Telas.formulario("Especificidades do Tipo");
+    private final JTextField txtEsp1 = new JTextField();
+    private final JTextField txtEsp2 = new JTextField();
+    private final JCheckBox chkB1 = new JCheckBox();
+    private final JCheckBox chkB2 = new JCheckBox("Gerador");
+    private final JCheckBox chkB3 = new JCheckBox("Área de Lazer");
+    private final JCheckBox chkB4 = new JCheckBox("Salão de Festas");
+
+    private final DefaultTableModel modelo =
+            Telas.modelo("ID", "Tipo", "Nome", "Orçamento", "Status", "Previsão");
+    private final JTable tabela = new JTable(modelo);
+    private final ProjetoRepository repo = ProjetoRepository.getInstancia();
 
     public ProjetoPanel() {
         setLayout(new BorderLayout(10, 10));
 
-        JPanel formGeral = new JPanel(new GridLayout(11, 2, 3, 3));
-        formGeral.setBorder(BorderFactory.createTitledBorder("Informações Gerais do Projeto e Planta"));
+        // Dois pares rótulo/campo por linha, para sobrar espaço para a tabela
+        JPanel form = new JPanel(new GridLayout(0, 4, 5, 5));
+        form.setBorder(BorderFactory.createTitledBorder("Informações Gerais do Projeto e Planta"));
+        Telas.campo(form, "Tipo de Obra:", cbTipo);
+        Telas.campo(form, "Nome do Projeto:", txtNome);
+        Telas.campo(form, "Endereço:", txtEndereco);
+        Telas.campo(form, "Orçamento Total (R$):", txtOrcamento);
+        Telas.campo(form, "Número de Parcelas:", txtParcelas);
+        Telas.campo(form, "Metragem Total (m²):", txtMetragem);
+        Telas.campo(form, "Qtd. Cômodos:", txtComodos);
+        Telas.campo(form, "Qtd. Pavimentos:", txtPavimentos);
+        Telas.campo(form, "Desenho da Planta:", txtArquivoPlanta);
+        form.add(chkPiscina);
 
-        formGeral.add(new JLabel("Tipo de Obra:"));
-        cbTipo = new JComboBox<>(new String[]{"Casa", "Prédio", "Reforma"});
-        formGeral.add(cbTipo);
-
-        formGeral.add(new JLabel("Nome do Projeto:")); txtNome = new JTextField(); formGeral.add(txtNome);
-        formGeral.add(new JLabel("Endereço:")); txtEndereco = new JTextField(); formGeral.add(txtEndereco);
-        formGeral.add(new JLabel("Orçamento Total (R$):")); txtOrcamento = new JTextField(); formGeral.add(txtOrcamento);
-        formGeral.add(new JLabel("Número Parcelas:")); txtParcelas = new JTextField(); formGeral.add(txtParcelas);
-        formGeral.add(new JLabel("Metragem Total (m²):")); txtMetragem = new JTextField(); formGeral.add(txtMetragem);
-        formGeral.add(new JLabel("Qtd Cômodos:")); txtComodos = new JTextField(); formGeral.add(txtComodos);
-        formGeral.add(new JLabel("Qtd Pavimentos:")); txtPavimentos = new JTextField(); formGeral.add(txtPavimentos);
-        formGeral.add(new JLabel("Caminho Desenho Planta:")); txtArquivoPlanta = new JTextField(); formGeral.add(txtArquivoPlanta);
-
-        chkPiscina = new JCheckBox("Terá Piscina?");
-        formGeral.add(chkPiscina);
-        formGeral.add(new JLabel(""));
-
-        // Painel dinâmico para os campos de subclasses
-        painelEspecifico = new JPanel(new GridLayout(4, 2, 3, 3));
-        painelEspecifico.setBorder(BorderFactory.createTitledBorder("Especificidades do Tipo"));
-
-        lblEsp1 = new JLabel("Nº Dormitórios:"); txtEsp1 = new JTextField();
-        lblEsp2 = new JLabel(""); txtEsp2 = new JTextField(); txtEsp2.setVisible(false);
-        chkB1 = new JCheckBox(); chkB2 = new JCheckBox(); chkB3 = new JCheckBox(); chkB4 = new JCheckBox();
-
-        configurarCamposEspecificos();
-
-        cbTipo.addActionListener(e -> configurarCamposEspecificos());
-
-        JPanel containerNorte = new JPanel(new BorderLayout());
-        containerNorte.add(formGeral, BorderLayout.CENTER);
-        containerNorte.add(painelEspecifico, BorderLayout.SOUTH);
-        add(containerNorte, BorderLayout.NORTH);
-
-        // Ações e Listagem
-        JPanel painelAcoes = new JPanel();
         JButton btnSalvar = new JButton("Cadastrar Projeto");
-        JButton btnRemover = new JButton("Excluir por ID");
+        JButton btnRemover = new JButton("Remover selecionado");
         JButton btnStatus = new JButton("Alterar Status");
-        painelAcoes.add(btnSalvar); painelAcoes.add(btnRemover); painelAcoes.add(btnStatus);
-        containerNorte.add(painelAcoes, BorderLayout.NORTH);
+        btnSalvar.addActionListener(e -> salvar());
+        btnRemover.addActionListener(e -> remover());
+        btnStatus.addActionListener(e -> alterarStatus());
+        JPanel acoes = new JPanel();
+        acoes.add(btnSalvar);
+        acoes.add(btnRemover);
+        acoes.add(btnStatus);
 
-        String[] cols = {"ID", "Tipo", "Nome", "Orçamento", "Status", "Previsão"};
-        modelo = new DefaultTableModel(cols, 0);
-        tabela = new JTable(modelo);
+        JPanel norte = new JPanel(new BorderLayout());
+        norte.add(acoes, BorderLayout.NORTH);
+        norte.add(form, BorderLayout.CENTER);
+        norte.add(painelEspecifico, BorderLayout.SOUTH);
+        add(norte, BorderLayout.NORTH);
         add(new JScrollPane(tabela), BorderLayout.CENTER);
 
-        btnSalvar.addActionListener(e -> {
-            try {
-                String nome = txtNome.getText();
-                String end = txtEndereco.getText();
-                double valor = Double.parseDouble(txtOrcamento.getText());
-                int parc = Integer.parseInt(txtParcelas.getText());
-                boolean pisc = chkPiscina.isSelected();
-
-                Planta planta = new Planta(Double.parseDouble(txtMetragem.getText()), Integer.parseInt(txtComodos.getText()), Integer.parseInt(txtPavimentos.getText()), txtArquivoPlanta.getText());
-
-                int sel = cbTipo.getSelectedIndex();
-                if (sel == 0) { // Casa
-                    int dorm = Integer.parseInt(txtEsp1.getText());
-                    repo.salvar(new ProjetoResidencial(nome, TipoProjeto.CASA, end, planta, pisc, valor, parc, dorm));
-                } else if (sel == 1) { // Prédio
-                    int andares = Integer.parseInt(txtEsp1.getText());
-                    int u = Integer.parseInt(txtEsp2.getText());
-                    repo.salvar(new ProjetoPredio(nome, TipoProjeto.PREDIO, end, planta, pisc, valor, parc, u, andares, chkB1.isSelected(), chkB2.isSelected(), chkB3.isSelected(), chkB4.isSelected(), false, false));
-                } else if (sel == 2) { // Reforma
-                    repo.salvar(new ProjetoReforma(nome, TipoProjeto.REFORMA, end, planta, pisc, valor, parc, txtEsp1.getText(), chkB1.isSelected()));
-                }
-                atualizarTabela();
-                JOptionPane.showMessageDialog(this, "Projeto salvo com sucesso!");
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Erro de validação nos campos numéricos.");
-            }
-        });
-
-        btnRemover.addActionListener(e -> {
-            String idStr = JOptionPane.showInputDialog(this, "Digite o ID do projeto:");
-            if (idStr != null) {
-                repo.deletar(Integer.parseInt(idStr));
-                atualizarTabela();
-            }
-        });
-
-        btnStatus.addActionListener(e -> {
-            int linha = tabela.getSelectedRow();
-            if (linha >= 0) {
-                int id = (int) modelo.getValueAt(linha, 0);
-                Projeto p = repo.buscarPorId(id);
-                String op = JOptionPane.showInputDialog(this, "1-EM_ANDAMENTO_INICIAL\n2-EM_ANDAMENTO\n3-EM_CONCLUSAO\n4-CONCLUIDO\n5-PAUSADO");
-                if (op != null) {
-                    p.setStatus(op);
-                    repo.salvarDados();
-                    atualizarTabela();
-                }
-            }
-        });
-
+        cbTipo.addActionListener(e -> configurarCamposEspecificos());
+        configurarCamposEspecificos();
         atualizarTabela();
     }
 
     private void configurarCamposEspecificos() {
         painelEspecifico.removeAll();
-        int sel = cbTipo.getSelectedIndex();
-        if (sel == 0) { // Casa
-            lblEsp1.setText("Nº Dormitórios:"); txtEsp1.setVisible(true);
-            painelEspecifico.add(lblEsp1); painelEspecifico.add(txtEsp1);
-        } else if (sel == 1) { // Prédio
-            lblEsp1.setText("Nº Andares:"); txtEsp1.setVisible(true);
-            lblEsp2.setText("Unidades por andar:"); txtEsp2.setVisible(true);
-            chkB1.setText("Elevador"); chkB2.setText("Gerador"); chkB3.setText("Área de Lazer"); chkB4.setText("Salão de Festas");
-            painelEspecifico.add(lblEsp1); painelEspecifico.add(txtEsp1);
-            painelEspecifico.add(lblEsp2); painelEspecifico.add(txtEsp2);
-            painelEspecifico.add(chkB1); painelEspecifico.add(chkB2);
-            painelEspecifico.add(chkB3); painelEspecifico.add(chkB4);
-        } else if (sel == 2) { // Reforma
-            lblEsp1.setText("Descrição das Alterações:"); txtEsp1.setVisible(true);
-            chkB1.setText("Precisa de Reforço Estrutural?");
-            painelEspecifico.add(lblEsp1); painelEspecifico.add(txtEsp1);
-            painelEspecifico.add(chkB1);
+        Telas.limpar(txtEsp1, txtEsp2);
+        for (JCheckBox chk : new JCheckBox[]{chkB1, chkB2, chkB3, chkB4}) chk.setSelected(false);
+
+        switch (cbTipo.getSelectedIndex()) {
+            case 0 -> Telas.campo(painelEspecifico, "Nº Dormitórios:", txtEsp1);
+            case 1 -> {
+                Telas.campo(painelEspecifico, "Nº Andares:", txtEsp1);
+                Telas.campo(painelEspecifico, "Unidades por andar:", txtEsp2);
+                chkB1.setText("Elevador");
+                painelEspecifico.add(chkB1);
+                painelEspecifico.add(chkB2);
+                painelEspecifico.add(chkB3);
+                painelEspecifico.add(chkB4);
+            }
+            default -> {
+                Telas.campo(painelEspecifico, "Descrição das Alterações:", txtEsp1);
+                chkB1.setText("Precisa de Reforço Estrutural?");
+                painelEspecifico.add(chkB1);
+            }
         }
         painelEspecifico.revalidate();
         painelEspecifico.repaint();
     }
 
+    private void salvar() {
+        if (Telas.texto(txtNome).isEmpty()) {
+            JOptionPane.showMessageDialog(this, "O nome do projeto é obrigatório!");
+            return;
+        }
+        Projeto projeto;
+        try {
+            projeto = lerProjeto();
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(this, "Preencha os campos numéricos com valores maiores que zero.");
+            return;
+        }
+        repo.salvar(projeto);
+        atualizarTabela();
+        Telas.limpar(txtNome, txtEndereco, txtOrcamento, txtParcelas, txtMetragem, txtComodos,
+                txtPavimentos, txtArquivoPlanta);
+        chkPiscina.setSelected(false);
+        configurarCamposEspecificos();
+    }
+
+    private Projeto lerProjeto() {
+        String nome = Telas.texto(txtNome);
+        String endereco = Telas.texto(txtEndereco);
+        double valor = decimal(txtOrcamento);
+        int parcelas = inteiro(txtParcelas);
+        boolean piscina = chkPiscina.isSelected();
+        Planta planta = new Planta(decimal(txtMetragem), inteiro(txtComodos), inteiro(txtPavimentos),
+                Telas.texto(txtArquivoPlanta));
+
+        return switch (cbTipo.getSelectedIndex()) {
+            case 0 -> new ProjetoResidencial(nome, TipoProjeto.CASA, endereco, planta, piscina, valor, parcelas,
+                    inteiro(txtEsp1));
+            case 1 -> new ProjetoPredio(nome, TipoProjeto.PREDIO, endereco, planta, piscina, valor, parcelas,
+                    inteiro(txtEsp2), inteiro(txtEsp1), chkB1.isSelected(), chkB2.isSelected(),
+                    chkB3.isSelected(), chkB4.isSelected(), false, false);
+            default -> new ProjetoReforma(nome, TipoProjeto.REFORMA, endereco, planta, piscina, valor, parcelas,
+                    Telas.texto(txtEsp1), chkB1.isSelected());
+        };
+    }
+
+    private static int inteiro(JTextField campo) {
+        int valor = Integer.parseInt(Telas.texto(campo));
+        if (valor <= 0) throw new NumberFormatException();
+        return valor;
+    }
+
+    /** Aceita "3500.50", "3500,50" e "3.500,50". */
+    private static double decimal(JTextField campo) {
+        String texto = Telas.texto(campo);
+        if (texto.contains(",")) texto = texto.replace(".", "").replace(',', '.');
+        double valor = Double.parseDouble(texto);
+        if (!Double.isFinite(valor) || valor <= 0) throw new NumberFormatException();
+        return valor;
+    }
+
+    private void remover() {
+        Telas.removerSelecionado(tabela, 0, id -> {
+            repo.deletar(Integer.parseInt(id));
+            atualizarTabela();
+        });
+    }
+
+    private void alterarStatus() {
+        int linha = tabela.getSelectedRow();
+        if (linha < 0) {
+            JOptionPane.showMessageDialog(this, "Selecione um projeto na tabela.");
+            return;
+        }
+        Projeto p = repo.buscarPorId((int) tabela.getValueAt(linha, 0));
+        Object escolha = JOptionPane.showInputDialog(this, "Novo status:", "Alterar Status",
+                JOptionPane.QUESTION_MESSAGE, null, StatusProjeto.values(), p.getStatus());
+        if (escolha != null) {
+            p.setStatus((StatusProjeto) escolha);
+            repo.atualizar(p);
+            atualizarTabela();
+        }
+    }
+
     private void atualizarTabela() {
         modelo.setRowCount(0);
         for (Projeto p : repo.buscarTodos()) {
-            modelo.addRow(new Object[]{p.getId(), p.getTipo(), p.getNome(), p.getOrcamentoTotal(), p.getStatus(), p.getDataPrevisao()});
+            modelo.addRow(new Object[]{p.getId(), p.getTipo(), p.getNome(),
+                    String.format("%.2f", p.getOrcamentoTotal()), p.getStatus(), p.getDataPrevisao()});
         }
     }
 }

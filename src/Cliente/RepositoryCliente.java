@@ -1,73 +1,46 @@
 package Cliente;
 
-import java.util.ArrayList;
+import Persistencia.BancoDeDados;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.List;
-import java.io.*;
 
 public class RepositoryCliente {
+    private static final RepositoryCliente INSTANCIA = new RepositoryCliente();
 
-    private static RepositoryCliente instancia;
-    private List<Cliente> lista;
-    private static final String ARQUIVO = "clientes.dat";
-
-    @SuppressWarnings("unchecked")
-    private RepositoryCliente() {
-        this.lista = new ArrayList<>();
-        carregarDados();
-    }
+    private RepositoryCliente() {}
 
     public static RepositoryCliente getInstancia() {
-        if (instancia == null) {
-            instancia = new RepositoryCliente();
-        }
-        return instancia;
+        return INSTANCIA;
     }
 
-    public void salvar(Cliente novoCliente) {
-        lista.add(novoCliente);
-        salvarDados();
+    public void salvar(Cliente c) {
+        BancoDeDados.executar(
+                "INSERT INTO clientes (cpf, nome, telefone, email, endereco) VALUES (?, ?, ?, ?, ?)",
+                c.getCpf(), c.getNome(), c.getNumero_telefone(), c.getEmail(), c.getEndereco());
     }
 
     public List<Cliente> buscarTodos() {
-        return lista;
+        return BancoDeDados.consultar("SELECT * FROM clientes ORDER BY nome", this::mapear);
     }
 
     public Cliente buscarPorCpf(String cpf) {
-        for (Cliente cliente : lista) {
-            if (cliente.getCpf().equals(cpf)) {
-                return cliente;
-            }
-        }
-        return null;
+        return BancoDeDados.consultar("SELECT * FROM clientes WHERE cpf = ?", this::mapear, cpf)
+                .stream().findFirst().orElse(null);
     }
 
-    public void deletar(String cpf) {
-        Cliente cliente = buscarPorCpf(cpf);
+    public boolean deletar(String cpf) {
+        return BancoDeDados.executar("DELETE FROM clientes WHERE cpf = ?", cpf) > 0;
+    }
 
-        if (cliente != null) {
-            lista.remove(cliente);
-            salvarDados();
-            System.out.println("Cliente removido!");
-        } else {
-            System.out.println("Cliente não encontrado.");
-        }
-    }
-    @SuppressWarnings("unchecked")
-    private void carregarDados() {
-        File arquivo = new File(ARQUIVO);
-        if (arquivo.exists()) {
-            try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(ARQUIVO))) {
-                lista = (List<Cliente>) ois.readObject();
-            } catch (IOException | ClassNotFoundException e) {
-                System.err.println("Erro ao carregar os dados: " + e.getMessage());
-            }
-        }
-    }
-    private void salvarDados() {
-        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(ARQUIVO))) {
-            oos.writeObject(lista);
-        } catch (IOException e) {
-            System.err.println("Erro ao salvar os dados: " + e.getMessage());
-        }
+    private Cliente mapear(ResultSet rs) throws SQLException {
+        Cliente c = new Cliente();
+        c.setCpf(rs.getString("cpf"));
+        c.setNome(rs.getString("nome"));
+        c.setNumero_telefone(rs.getString("telefone"));
+        c.setEmail(rs.getString("email"));
+        c.setEndereco(rs.getString("endereco"));
+        return c;
     }
 }

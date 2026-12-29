@@ -1,64 +1,65 @@
 package Funcionario;
 
-import java.util.ArrayList;
+import Persistencia.BancoDeDados;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.List;
-import java.io.*;
 
 public class FuncionarioRepository {
-    private static FuncionarioRepository instancia;
-    private List<Funcionario> lista;
-    private static final String ARQUIVO = "funcionarios.dat";
+    private static final FuncionarioRepository INSTANCIA = new FuncionarioRepository();
 
-    private FuncionarioRepository() {
-        this.lista = new ArrayList<>();
-        carregarDados();
-    }
+    private FuncionarioRepository() {}
 
     public static FuncionarioRepository getInstancia() {
-        if (instancia == null) {
-            instancia = new FuncionarioRepository();
-        }
-        return instancia;
+        return INSTANCIA;
     }
 
-    public void salvar(Funcionario novoFuncionario) {
-        lista.add(novoFuncionario);
-        salvarDados();
+    public void salvar(Funcionario f) {
+        Gestao g = f instanceof Gestao x ? x : null;
+        Operacional o = f instanceof Operacional x ? x : null;
+        if (g == null && o == null) {
+            throw new IllegalStateException("Tipo de funcionário não suportado.");
+        }
+        BancoDeDados.executar("""
+                INSERT INTO funcionarios (cpf, tipo, nome, cargo, endereco, salario,
+                    setor, formacao, local, supervisor)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                f.getCpf(), g != null ? "GESTAO" : "OPERACIONAL", f.getNome(), f.getCargo(),
+                f.getEndereco(), f.getSalario(),
+                g != null ? g.getSetor() : null, g != null ? g.getFormacao() : null,
+                o != null ? o.getLocal() : null, o != null ? o.getSupervisor() : null);
     }
 
     public List<Funcionario> buscarTodos() {
-        return lista;
+        return BancoDeDados.consultar("SELECT * FROM funcionarios ORDER BY nome", this::mapear);
     }
 
     public Funcionario buscarPorCpf(String cpf) {
-        for (Funcionario funcionario : lista) {
-            if (funcionario.getCpf().equals(cpf)) return funcionario;
-        }
-        return null;
+        return BancoDeDados.consultar("SELECT * FROM funcionarios WHERE cpf = ?", this::mapear, cpf)
+                .stream().findFirst().orElse(null);
     }
 
-    public void deletar(String cpf) {
-        Funcionario funcionario = buscarPorCpf(cpf);
-        if (funcionario != null) {
-            lista.remove(funcionario);
-            salvarDados();
-            System.out.println("Removido!");
-        } else {
-            System.out.println("Funcionário não encontrado para remoção.");
-        }
+    public boolean deletar(String cpf) {
+        return BancoDeDados.executar("DELETE FROM funcionarios WHERE cpf = ?", cpf) > 0;
     }
-    @SuppressWarnings("unchecked")
-    private void carregarDados() {
-        File f = new File(ARQUIVO);
-        if (f.exists()) {
-            try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(f))) {
-                lista = (List<Funcionario>) ois.readObject();
-            } catch (Exception e) { e.printStackTrace(); }
+
+    private Funcionario mapear(ResultSet rs) throws SQLException {
+        String nome = rs.getString("nome");
+        String cpf = rs.getString("cpf");
+        String cargo = rs.getString("cargo");
+        String endereco = rs.getString("endereco");
+        double salario = rs.getDouble("salario");
+
+        if (rs.getString("tipo").equals("GESTAO")) {
+            Gestao g = new Gestao(nome, cpf, cargo, endereco, salario);
+            g.setSetor(rs.getString("setor"));
+            g.setFormacao(rs.getString("formacao"));
+            return g;
         }
-    }
-    private void salvarDados() {
-        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(ARQUIVO))) {
-            oos.writeObject(lista);
-        } catch (IOException e) { e.printStackTrace(); }
+        Operacional o = new Operacional(nome, cpf, cargo, endereco, salario);
+        o.setLocal(rs.getString("local"));
+        o.setSupervisor(rs.getString("supervisor"));
+        return o;
     }
 }

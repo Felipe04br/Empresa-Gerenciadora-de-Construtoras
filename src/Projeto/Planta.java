@@ -1,9 +1,6 @@
 package Projeto;
 
-import java.io.Serializable;
-
-public class Planta implements Serializable {
-    private static final long serialVersionUID = 1L;
+public class Planta {
     private double metragemTotal;
     private int numeroComodos;
     private int numeroPavimentos;

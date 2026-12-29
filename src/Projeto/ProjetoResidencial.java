@@ -1,8 +1,6 @@
 package Projeto;
-import java.io.Serializable;
 
-public class ProjetoResidencial extends Projeto implements Serializable {
-    private static final long serialVersionUID = 1L;
+public class ProjetoResidencial extends Projeto {
     private int numeroDormitorio;
 
     public ProjetoResidencial(String nome, TipoProjeto tipo, String endereco, Planta planta, boolean temPiscina, double orcamentoTotal, int numeroParcelas, int numeroDormitorio){

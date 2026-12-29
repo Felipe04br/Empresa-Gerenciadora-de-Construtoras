@@ -1,8 +1,7 @@
 package Funcionario;
-import java.io.Serializable;
 
-public class Operacional extends Funcionario implements Serializable {
-    private static final long serialVersionUID = 1L;
+public class Operacional extends Funcionario {
+
     private String local;
     private String supervisor;
 
@@ -10,19 +9,9 @@ public class Operacional extends Funcionario implements Serializable {
         super(nome, cpf, cargo, endereco, salario);
     }
 
-    public String getLocal() {
-        return local;
-    }
+    public String getLocal() { return local; }
+    public void setLocal(String local) { this.local = local; }
 
-    public void setLocal(String local) {
-        this.local = local;
-    }
-
-    public String getSupervisor() {
-        return supervisor;
-    }
-
-    public void setSupervisor(String supervisor) {
-        this.supervisor = supervisor;
-    }
+    public String getSupervisor() { return supervisor; }
+    public void setSupervisor(String supervisor) { this.supervisor = supervisor; }
 }

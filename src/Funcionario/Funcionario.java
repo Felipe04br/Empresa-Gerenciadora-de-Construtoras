@@ -1,8 +1,7 @@
 package Funcionario;
-import java.io.Serializable;
 
-public class Funcionario implements Serializable {
-    private static final long serialVersionUID = 1L;
+public class Funcionario {
+
     protected String nome;
     protected String cpf;
     protected String cargo;
@@ -13,44 +12,19 @@ public class Funcionario implements Serializable {
         this.nome = nome;
         this.cpf = cpf;
         this.cargo = cargo;
-        this.salario = salario;
         this.endereco = endereco;
-    }
-
-
-    public String getNome() {
-        return nome;
-    }
-
-    public String getCpf() {
-        return cpf;
-    }
-
-    public String getCargo() {
-        return cargo;
-    }
-
-    public void setCargo(String cargo) {
-        this.cargo = cargo;
-    }
-
-    public Double getSalario() {
-        return salario;
-    }
-
-    public void setSalario(Double salario) {
         this.salario = salario;
     }
 
-    public String getEndereco() {
-        return endereco;
-    }
+    public String getNome() { return nome; }
+    public String getCpf() { return cpf; }
 
-    public void setEndereco(String endereco) {
-        this.endereco = endereco;
-    }
+    public String getCargo() { return cargo; }
+    public void setCargo(String cargo) { this.cargo = cargo; }
 
-    public void limparEndereco(){
-        this.endereco=null;
-    }
+    public Double getSalario() { return salario; }
+    public void setSalario(Double salario) { this.salario = salario; }
+
+    public String getEndereco() { return endereco; }
+    public void setEndereco(String endereco) { this.endereco = endereco; }
 }

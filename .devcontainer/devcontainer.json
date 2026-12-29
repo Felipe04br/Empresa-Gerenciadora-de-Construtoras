@@ -1,12 +1,17 @@
 {
-  "name": "Java 25 Development",
-  "image": "://microsoft.com",
+  "name": "Java 17 - Construtora",
+  "image": "mcr.microsoft.com/devcontainers/base:bookworm",
   "features": {
     "ghcr.io/devcontainers/features/java:1": {
-      "version": "25",
+      "version": "17",
       "installMaven": "true",
       "installGradle": "false"
-    }
+    },
+    "ghcr.io/devcontainers/features/desktop-lite:1": {}
+  },
+  "forwardPorts": [6080],
+  "portsAttributes": {
+    "6080": { "label": "Desktop (noVNC)" }
   },
   "customizations": {
     "vscode": {
@@ -15,5 +20,5 @@
       ]
     }
   },
-  "postCreateCommand": "java -version"
+  "postCreateCommand": "java -version && mvn -version"
 }

@@ -1,8 +1,6 @@
 package Projeto;
-import java.io.Serializable;
 
-public class ProjetoReforma extends Projeto implements Serializable {
-    private static final long serialVersionUID = 1L;
+public class ProjetoReforma extends Projeto {
     private String descricaoAlteracoes;
     private boolean precisaReforco;
 

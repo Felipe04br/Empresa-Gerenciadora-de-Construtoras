@@ -1,69 +1,53 @@
 package Construtora;
 
-import java.util.ArrayList;
+import Persistencia.BancoDeDados;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.List;
-import java.io.*;
 
-    public class RepositoryConstrutora {
-        private static final String ARQUIVO = "construtora.dat";
-        private static RepositoryConstrutora instancia;
-        private List<Construtora> lista;
+public class RepositoryConstrutora {
+    private static final RepositoryConstrutora INSTANCIA = new RepositoryConstrutora();
 
-        private RepositoryConstrutora() {
-            this.lista = new ArrayList<>();
-            carregarDados();
-        }
+    private RepositoryConstrutora() {}
 
-        public static RepositoryConstrutora getInstancia() {
-            if (instancia == null) {
-                instancia = new RepositoryConstrutora();
-            }
-            return instancia;
-        }
-
-        public void salvar(Construtora novaConstrutora) {
-            lista.add(novaConstrutora);
-            salvarDados();
-        }
-
-        public List<Construtora> buscarTodos() {
-            return lista;
-        }
-
-        public Construtora buscarPorCnpj(String cnpj) {
-            for (Construtora c : lista) {
-                if (c.getCnpj().equals(cnpj)) {
-                    return c;
-                }
-            }
-            return null;
-        }
-
-        public void deletar(String cnpj) {
-            Construtora construtora = buscarPorCnpj(cnpj);
-
-            if (construtora != null) {
-                lista.remove(construtora);
-                salvarDados();
-                System.out.println("Construtora.Construtora removida!");
-            } else {
-                System.out.println("Construtora.Construtora não encontrada.");
-            }
-        }
-        @SuppressWarnings("unchecked")
-        private void carregarDados() {
-            File f = new File(ARQUIVO);
-            if (f.exists()) {
-                try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(f))) {
-                    lista = (List<Construtora>) ois.readObject();
-                } catch (Exception e) { e.printStackTrace(); }
-            }
-        }
-        private void salvarDados() {
-            try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(ARQUIVO))) {
-                oos.writeObject(lista);
-            } catch (IOException e) { e.printStackTrace(); }
-        }
+    public static RepositoryConstrutora getInstancia() {
+        return INSTANCIA;
     }
 
+    public void salvar(Construtora c) {
+        BancoDeDados.executar("""
+                INSERT INTO construtoras (cnpj, razao_social, telefone, email, endereco,
+                    responsavel_tecnico, crea, data_fundacao, ativa)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                c.getCnpj(), c.getRazaoSocial(), c.getTelefone(), c.getEmail(), c.getEndereco(),
+                c.getResponsavelTecnico(), c.getCrea(), c.getDataFundacao(), c.isAtiva() ? 1 : 0);
+    }
 
+    public List<Construtora> buscarTodos() {
+        return BancoDeDados.consultar("SELECT * FROM construtoras ORDER BY razao_social", this::mapear);
+    }
+
+    public Construtora buscarPorCnpj(String cnpj) {
+        return BancoDeDados.consultar("SELECT * FROM construtoras WHERE cnpj = ?", this::mapear, cnpj)
+                .stream().findFirst().orElse(null);
+    }
+
+    public boolean deletar(String cnpj) {
+        return BancoDeDados.executar("DELETE FROM construtoras WHERE cnpj = ?", cnpj) > 0;
+    }
+
+    private Construtora mapear(ResultSet rs) throws SQLException {
+        Construtora c = new Construtora();
+        c.setCnpj(rs.getString("cnpj"));
+        c.setRazaoSocial(rs.getString("razao_social"));
+        c.setTelefone(rs.getString("telefone"));
+        c.setEmail(rs.getString("email"));
+        c.setEndereco(rs.getString("endereco"));
+        c.setResponsavelTecnico(rs.getString("responsavel_tecnico"));
+        c.setCrea(rs.getString("crea"));
+        c.setDataFundacao(rs.getString("data_fundacao"));
+        c.setAtiva(rs.getBoolean("ativa"));
+        return c;
+    }
+}

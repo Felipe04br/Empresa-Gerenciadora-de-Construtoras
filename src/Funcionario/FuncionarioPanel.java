@@ -1,105 +1,119 @@
 package Funcionario;
 
+import Util.Telas;
+
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 
 public class FuncionarioPanel extends JPanel {
-    private JTextField txtNome, txtCpf, txtCargo, txtEndereco, txtSalario, txtEspecifico1, txtEspecifico2;
-    private JLabel lblEsp1, lblEsp2;
-    private JComboBox<String> cbTipo;
-    private JTable tabela;
-    private DefaultTableModel modelo;
-    private FuncionarioRepository repo = FuncionarioRepository.getInstancia();
+    private final JComboBox<String> cbTipo = new JComboBox<>(new String[]{"Gestão", "Operacional"});
+    private final JTextField txtNome = new JTextField();
+    private final JTextField txtCpf = new JTextField();
+    private final JTextField txtCargo = new JTextField();
+    private final JTextField txtEndereco = new JTextField();
+    private final JTextField txtSalario = new JTextField();
+    private final JTextField txtEspecifico1 = new JTextField();
+    private final JTextField txtEspecifico2 = new JTextField();
+    private final JLabel lblEsp1 = new JLabel("Setor:");
+    private final JLabel lblEsp2 = new JLabel("Formação:");
+
+    private final DefaultTableModel modelo =
+            Telas.modelo("Tipo", "Nome", "CPF", "Cargo", "Salário", "Atributos Específicos");
+    private final JTable tabela = new JTable(modelo);
+    private final FuncionarioRepository repo = FuncionarioRepository.getInstancia();
 
     public FuncionarioPanel() {
         setLayout(new BorderLayout(10, 10));
 
-        JPanel form = new JPanel(new GridLayout(9, 2, 5, 5));
-        form.setBorder(BorderFactory.createTitledBorder("Cadastro de Funcionários"));
-
-        form.add(new JLabel("Tipo:"));
-        cbTipo = new JComboBox<>(new String[]{"Gestão", "Operacional"});
-        form.add(cbTipo);
-
-        form.add(new JLabel("Nome:")); txtNome = new JTextField(); form.add(txtNome);
-        form.add(new JLabel("CPF:")); txtCpf = new JTextField(); form.add(txtCpf);
-        form.add(new JLabel("Cargo:")); txtCargo = new JTextField(); form.add(txtCargo);
-        form.add(new JLabel("Endereço:")); txtEndereco = new JTextField(); form.add(txtEndereco);
-        form.add(new JLabel("Salário:")); txtSalario = new JTextField(); form.add(txtSalario);
-
-        lblEsp1 = new JLabel("Setor:"); txtEspecifico1 = new JTextField();
-        form.add(lblEsp1); form.add(txtEspecifico1);
-        lblEsp2 = new JLabel("Formação:"); txtEspecifico2 = new JTextField();
-        form.add(lblEsp2); form.add(txtEspecifico2);
+        JPanel form = Telas.formulario("Cadastro de Funcionários");
+        Telas.campo(form, "Tipo:", cbTipo);
+        Telas.campo(form, "Nome:", txtNome);
+        Telas.campo(form, "CPF:", txtCpf);
+        Telas.campo(form, "Cargo:", txtCargo);
+        Telas.campo(form, "Endereço:", txtEndereco);
+        Telas.campo(form, "Salário:", txtSalario);
+        form.add(lblEsp1);
+        form.add(txtEspecifico1);
+        form.add(lblEsp2);
+        form.add(txtEspecifico2);
+        Telas.botoes(form, this::salvar, this::remover);
 
         cbTipo.addActionListener(e -> {
-            if (cbTipo.getSelectedIndex() == 0) {
-                lblEsp1.setText("Setor:"); lblEsp2.setText("Formação:");
-            } else {
-                lblEsp1.setText("Local:"); lblEsp2.setText("Supervisor:");
-            }
+            boolean gestao = cbTipo.getSelectedIndex() == 0;
+            lblEsp1.setText(gestao ? "Setor:" : "Local:");
+            lblEsp2.setText(gestao ? "Formação:" : "Supervisor:");
         });
 
-        JButton btnSalvar = new JButton("Salvar");
-        JButton btnRemover = new JButton("Remover por CPF");
-        form.add(btnSalvar); form.add(btnRemover);
         add(form, BorderLayout.NORTH);
-
-        String[] cols = {"Tipo", "Nome", "CPF", "Cargo", "Salário", "Atributos Específicos"};
-        modelo = new DefaultTableModel(cols, 0);
-        tabela = new JTable(modelo);
         add(new JScrollPane(tabela), BorderLayout.CENTER);
+        atualizarTabela();
+    }
 
-        btnSalvar.addActionListener(e -> {
-            try {
-                String nome = txtNome.getText();
-                String cpf = txtCpf.getText();
-                String cargo = txtCargo.getText();
-                String end = txtEndereco.getText();
-                Double sal = Double.parseDouble(txtSalario.getText());
+    private void salvar() {
+        String nome = Telas.texto(txtNome);
+        String cpf = Telas.texto(txtCpf);
+        if (nome.isEmpty() || cpf.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Nome e CPF são obrigatórios!");
+            return;
+        }
 
-                if (cbTipo.getSelectedIndex() == 0) {
-                    Gestao g = new Gestao(nome, cpf, cargo, end, sal);
-                    g.setSetor(txtEspecifico1.getText());
-                    g.setFormacao(txtEspecifico2.getText());
-                    repo.salvar(g);
-                } else {
-                    Operacional o = new Operacional(nome, cpf, cargo, end, sal);
-                    o.setLocal(txtEspecifico1.getText());
-                    o.setSupervisor(txtEspecifico2.getText());
-                    repo.salvar(o);
-                }
-                atualizarTabela();
-                limparCampos();
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Erro nos dados digitados. Verifique o salário.");
-            }
-        });
+        double salario;
+        try {
+            salario = lerValor(Telas.texto(txtSalario));
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(this, "Salário inválido. Exemplo: 3500,50");
+            return;
+        }
 
-        btnRemover.addActionListener(e -> {
-            String cpf = JOptionPane.showInputDialog(this, "Digite o CPF do funcionário a remover:");
-            if (cpf != null && !cpf.isEmpty()) {
-                repo.deletar(cpf);
-                atualizarTabela();
-            }
-        });
+        String cargo = Telas.texto(txtCargo);
+        String endereco = Telas.texto(txtEndereco);
+        if (cbTipo.getSelectedIndex() == 0) {
+            Gestao g = new Gestao(nome, cpf, cargo, endereco, salario);
+            g.setSetor(Telas.texto(txtEspecifico1));
+            g.setFormacao(Telas.texto(txtEspecifico2));
+            repo.salvar(g);
+        } else {
+            Operacional o = new Operacional(nome, cpf, cargo, endereco, salario);
+            o.setLocal(Telas.texto(txtEspecifico1));
+            o.setSupervisor(Telas.texto(txtEspecifico2));
+            repo.salvar(o);
+        }
 
         atualizarTabela();
+        Telas.limpar(txtNome, txtCpf, txtCargo, txtEndereco, txtSalario, txtEspecifico1, txtEspecifico2);
+    }
+
+    /** Aceita "3500.50", "3500,50" e "3.500,50". */
+    static double lerValor(String texto) {
+        if (texto.contains(",")) texto = texto.replace(".", "").replace(',', '.');
+        double valor = Double.parseDouble(texto);
+        if (!Double.isFinite(valor) || valor < 0) throw new NumberFormatException();
+        return valor;
+    }
+
+    private void remover() {
+        Telas.removerSelecionado(tabela, 2, cpf -> {
+            repo.deletar(cpf);
+            atualizarTabela();
+        });
     }
 
     private void atualizarTabela() {
         modelo.setRowCount(0);
         for (Funcionario f : repo.buscarTodos()) {
-            String tipo = (f instanceof Gestao) ? "Gestão" : "Operacional";
-            String esp = (f instanceof Gestao g) ? "Setor: " + g.getSetor() + " | Form: " + g.getFormacao()
-                    : "Local: " + ((Operacional)f).getLocal() + " | Superv: " + ((Operacional)f).getSupervisor();
-            modelo.addRow(new Object[]{tipo, f.getNome(), f.getCpf(), f.getCargo(), f.getSalario(), esp});
+            String tipo;
+            String detalhe;
+            if (f instanceof Gestao g) {
+                tipo = "Gestão";
+                detalhe = "Setor: " + g.getSetor() + " | Form: " + g.getFormacao();
+            } else {
+                Operacional o = (Operacional) f;
+                tipo = "Operacional";
+                detalhe = "Local: " + o.getLocal() + " | Superv: " + o.getSupervisor();
+            }
+            modelo.addRow(new Object[]{tipo, f.getNome(), f.getCpf(), f.getCargo(),
+                    String.format("%.2f", f.getSalario()), detalhe});
         }
-    }
-
-    private void limparCampos() {
-        txtNome.setText(""); txtCpf.setText(""); txtCargo.setText(""); txtEndereco.setText("");
-        txtSalario.setText(""); txtEspecifico1.setText(""); txtEspecifico2.setText("");
     }
 }
