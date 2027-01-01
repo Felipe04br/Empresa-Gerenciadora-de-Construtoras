@@ -5,11 +5,11 @@
 
 Um sistema de gerenciamento desenvolvido em **Java** para simular as operações e o fluxo de trabalho de uma empresa do ramo da construção civil. O projeto conta com uma interface gráfica desktop construída com **Java Swing**, organizada em abas (`JTabbedPane`) a partir da classe `Main`, onde cada módulo do sistema é representado por um painel próprio (`ClientePanel`, `ConstrutoraPanel`, `FuncionarioPanel` e `ProjetoPanel`). Para o armazenamento dos dados, a aplicação utiliza repositórios baseados em listas (`ArrayList`) mantidas em memória durante a execução, com persistência automática em disco através de serialização de objetos (`ObjectOutputStream`/`ObjectInputStream`), garantindo que os dados cadastrados não se percam entre uma execução e outra.
 
-Este repositório é uma demonstração prática de um trabalho equipe da aplicação de conceitos sólidos de **Programação Orientada a Objetos (POO)** e de arquitetura de software, ideal para composição de portfólio na área de desenvolvimento.
+Este repositório é uma demonstração prática da aplicação de conceitos sólidos de **Programação Orientada a Objetos (POO)** e de arquitetura de software, ideal para composição de portfólio na área de desenvolvimento.
 
 ## 🚀 Funcionalidades
 
-O sistema está estruturado em quatro módulos integrados e representado por uma aba própria na janela principal e elaborado por um membro da equipe:
+O sistema está estruturado em quatro módulos integrados e representado por uma aba própria na janela principal:
 
 ### 1. 🏢 Gestão de Projetos (`ProjetoPanel`)
 * Suporta a criação e o controle de três categorias de obras: Projetos Residenciais (Casas), Prédios comerciais/residenciais e Projetos de Reforma, com campos específicos exibidos dinamicamente no formulário conforme o tipo selecionado.
